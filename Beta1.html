@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoodVibe - Smart Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* CSS: Styles */
+        body {
+            font-family: 'Prompt', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0; padding: 0; min-height: 100vh;
+            display: flex; justify-content: center; align-items: center; color: #333;
+        }
+        .app-container {
+            background: #f8f9fa; width: 100%; max-width: 400px; height: 820px;
+            border-radius: 30px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            overflow: hidden; position: relative; display: flex; flex-direction: column;
+        }
+
+        /* --- Welcome Screen --- */
+        .welcome-view {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; z-index: 100; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center;
+            padding: 20px; transition: opacity 0.5s ease;
+        }
+        .welcome-view.hidden { display: none; }
+        .logo-container {
+            width: 100px; height: 100px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 25px; display: flex; align-items: center; justify-content: center;
+            color: white; margin-bottom: 20px; box-shadow: 0 10px 25px rgba(118, 75, 162, 0.3);
+            animation: float 3s ease-in-out infinite;
+        }
+        .btn-start {
+            background: linear-gradient(to right, #667eea, #764ba2); color: white; border: none;
+            padding: 12px 50px; border-radius: 50px; font-size: 16px; font-weight: bold;
+            font-family: 'Prompt', sans-serif; cursor: pointer; box-shadow: 0 5px 15px rgba(118, 75, 162, 0.4);
+            transition: transform 0.2s; margin-top: 30px;
+        }
+        .btn-start:hover { transform: scale(1.05); }
+
+        /* --- Header & Sections --- */
+        header { padding: 20px 20px 10px; background: white; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); z-index: 10; display: none; }
+        h1 { margin: 0; color: #764ba2; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+        .greeting { font-size: 18px; font-weight: bold; color: #333; margin-top: 5px; }
+        .header-sub { font-size: 12px; color: #888; }
+
+        .content { flex: 1; padding: 20px; overflow-y: auto; display: none; }
+
+        /* --- Smart Recommendation Card (NEW) --- */
+        .smart-card {
+            background: linear-gradient(to right, #6a11cb, #2575fc);
+            border-radius: 20px; padding: 20px; color: white;
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 20px; cursor: pointer;
+            box-shadow: 0 10px 20px rgba(37, 117, 252, 0.3);
+            position: relative; overflow: hidden;
+        }
+        .smart-card::after { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 60%); pointer-events: none; }
+        .smart-info h3 { margin: 0; font-size: 18px; }
+        .smart-info p { margin: 5px 0 0; font-size: 12px; opacity: 0.9; }
+        .smart-icon { background: rgba(255,255,255,0.2); padding: 10px; border-radius: 12px; }
+
+        /* --- Quick Start (NEW) --- */
+        .section-title { font-size: 14px; font-weight: bold; color: #555; margin-bottom: 10px; display: flex; justify-content: space-between; }
+        .quick-row { display: flex; gap: 10px; margin-bottom: 25px; }
+        .quick-btn {
+            flex: 1; background: white; border: none; padding: 12px; border-radius: 15px;
+            font-family: 'Prompt', sans-serif; font-size: 12px; color: #555; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: transform 0.2s;
+        }
+        .quick-btn:hover { transform: translateY(-2px); color: #764ba2; }
+
+        /* Favorites */
+        .fav-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; scrollbar-width: none; margin-bottom: 25px; }
+        .fav-scroll::-webkit-scrollbar { display: none; }
+        .fav-card {
+            min-width: 90px; height: 90px; border-radius: 15px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; color: white; font-size: 11px; flex-shrink: 0; cursor: pointer;
+        }
+
+        /* Mood Grid */
+        .mood-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-bottom: 20px; }
+        .mood-card {
+            background: white; border-radius: 18px; padding: 15px; text-align: center; cursor: pointer;
+            color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: transform 0.2s;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100px;
+        }
+        .mood-card:hover { transform: translateY(-3px); }
+
+        /* Colors & Gradients */
+        .bg-focus { background: linear-gradient(to bottom right, #4facfe, #00f2fe); }
+        .bg-energy { background: linear-gradient(to bottom right, #fa709a, #fee140); }
+        .bg-relax { background: linear-gradient(to bottom right, #43e97b, #38f9d7); }
+        .bg-heal { background: linear-gradient(to bottom right, #a18cd1, #fbc2eb); }
+        .bg-fun { background: linear-gradient(to bottom right, #ff9a9e, #fecfef); }
+        .bg-quiz { background: linear-gradient(to bottom right, #6a11cb, #2575fc); border: 2px solid white; }
+
+        /* Player View */
+        .player-view, .quiz-view, .members-view { display: none; height: 100%; flex-direction: column; animation: fadeIn 0.3s ease; }
+        .player-view { text-align: center; position: relative; justify-content: center; }
+        .mood-circle {
+            width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 20px;
+            display: flex; align-items: center; justify-content: center; font-size: 40px; color: white;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2); animation: pulse 2s infinite;
+        }
+        .btn-fav {
+            background: white; border: none; width: 45px; height: 45px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; position: absolute; top: 0; right: 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1); cursor: pointer; color: #ccc;
+        }
+        .btn-fav.active { color: #ff4757; }
+        
+        .btn-main {
+            display: block; width: 100%; padding: 15px; border-radius: 15px; border: none; color: white;
+            font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 20px; text-decoration: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2); font-family: 'Prompt', sans-serif;
+        }
+        .btn-back { background: none; border: none; color: #888; margin-top: 15px; cursor: pointer; font-family: 'Prompt', sans-serif; display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; }
+
+        /* Quiz & Others */
+        .quiz-container { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+        .option-btn { background: white; border: 2px solid #eee; padding: 15px; margin-bottom: 10px; border-radius: 12px; width: 100%; text-align: left; font-family: 'Prompt', sans-serif; cursor: pointer; }
+        .progress-bar { width: 100%; height: 6px; background: #eee; border-radius: 10px; margin-bottom: 20px; overflow: hidden; }
+        .progress-fill { height: 100%; background: #764ba2; width: 33%; transition: width 0.3s; }
+        .btn-members { width: 100%; margin-top: 10px; padding: 12px; background: white; border: 1px solid #eee; border-radius: 12px; color: #666; cursor: pointer; font-family: 'Prompt', sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .member-item { display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- หน้าต้อนรับ (Smart Welcome) -->
+        <div id="welcome-view" class="welcome-view">
+            <div class="logo-container">
+                <i data-lucide="headphones" style="width: 50px; height: 50px;"></i>
+            </div>
+            <h1 class="welcome-title" style="font-size:28px; margin:0; color:#333;">MoodVibe</h1>
+            <!-- ข้อความต้อนรับที่จะเปลี่ยนตาม Memory -->
+            <p id="welcome-msg" style="color:#888; margin-top:5px;">เลือกเพลงที่ใช่... ในวันที่เลือกไม่ได้</p>
+            <button class="btn-start" onclick="enterApp()">เข้าสู่แอปพลิเคชัน</button>
+            <p style="margin-top: 20px; font-size: 11px; color: #aaa;">Project Group 8</p>
+        </div>
+
+        <!-- ส่วนหัวแอป -->
+        <header id="app-header">
+            <h1 style="justify-content:space-between;">
+                <span><i data-lucide="music" size="18"></i> MoodVibe</span>
+                <span style="font-size:10px; background:#eee; padding:3px 8px; border-radius:10px; color:#888;">Pro</span>
+            </h1>
+            <div id="greeting-text" class="greeting">สวัสดีครับ!</div>
+            <div class="header-sub">พร้อมฟังเพลงอะไรดี?</div>
+        </header>
+
+        <!-- ส่วนเนื้อหา -->
+        <div id="app-content" class="content">
+            
+            <div id="home-view">
+                
+                <!-- 1. Smart Recommendation Engine (NEW) -->
+                <div id="smart-section">
+                    <!-- จะถูกสร้างด้วย JS ตามกฎเกณฑ์ -->
+                </div>
+
+                <!-- 2. Quick Start (NEW) -->
+                <div class="section-title">ทางลัด ⚡</div>
+                <div class="quick-row">
+                    <button id="btn-last-played" class="quick-btn" onclick="playLastMood()" style="display:none;">
+                        <i data-lucide="history" size="14"></i> ฟังล่าสุด
+                    </button>
+                    <button class="quick-btn" onclick="playRandom()">
+                        <i data-lucide="shuffle" size="14"></i> สุ่มเลย
+                    </button>
+                    <button class="quick-btn" onclick="startQuiz()">
+                        <i data-lucide="help-circle" size="14"></i> Quiz
+                    </button>
+                </div>
+
+                <!-- 3. Favorites -->
+                <div id="fav-section" style="display:none;">
+                    <div class="section-title">
+                        <span>รายการโปรด ❤️</span>
+                        <span style="font-size:10px; color:#aaa; font-weight:normal;">ที่บันทึกไว้</span>
+                    </div>
+                    <div id="fav-container" class="fav-scroll"></div>
+                </div>
+
+                <!-- All Moods -->
+                <div class="section-title">เลือกตามอารมณ์</div>
+                <div class="mood-grid">
+                    <button class="mood-card bg-focus" onclick="openPlayer('focus')">
+                        <i data-lucide="book-open" class="mood-icon"></i>
+                        <span class="mood-title">Focus</span>
+                        <span class="mood-sub">มีสมาธิ</span>
+                    </button>
+                    <button class="mood-card bg-energy" onclick="openPlayer('energy')">
+                        <i data-lucide="zap" class="mood-icon"></i>
+                        <span class="mood-title">Energy</span>
+                        <span class="mood-sub">ตื่นตัว</span>
+                    </button>
+                    <button class="mood-card bg-relax" onclick="openPlayer('relax')">
+                        <i data-lucide="coffee" class="mood-icon"></i>
+                        <span class="mood-title">Relax</span>
+                        <span class="mood-sub">พักผ่อน</span>
+                    </button>
+                    <button class="mood-card bg-heal" onclick="openPlayer('heal')">
+                        <i data-lucide="cloud-rain" class="mood-icon"></i>
+                        <span class="mood-title">Heal</span>
+                        <span class="mood-sub">ฮีลใจ</span>
+                    </button>
+                    <button class="mood-card bg-fun" onclick="openPlayer('fun')">
+                        <i data-lucide="party-popper" class="mood-icon"></i>
+                        <span class="mood-title">Party</span>
+                        <span class="mood-sub">สนุกสนาน</span>
+                    </button>
+                    <button class="mood-card bg-quiz" onclick="startQuiz()">
+                        <i data-lucide="sparkles" class="mood-icon"></i>
+                        <span class="mood-title">Quiz</span>
+                        <span class="mood-sub">ค้นหา</span>
+                    </button>
+                </div>
+                
+                <button class="btn-members" onclick="showMembers()">
+                    <i data-lucide="users" size="14"></i> สมาชิกกลุ่มที่ 8
+                </button>
+            </div>
+
+            <!-- Quiz View -->
+            <div id="quiz-view" class="quiz-view">
+                <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+                <div class="quiz-container">
+                    <h2 style="font-size:16px; color:#764ba2; margin-bottom:20px;">แบบทดสอบค้นหาเพลง</h2>
+                    <div id="question-text" style="font-size:18px; font-weight:bold; margin-bottom:20px;"></div>
+                    <div id="options-container"></div>
+                </div>
+                <button class="btn-back" onclick="goHome()">ยกเลิก</button>
+            </div>
+
+            <!-- Player View -->
+            <div id="player-view" class="player-view">
+                <button id="btn-fav" class="btn-fav" onclick="toggleFavorite()">
+                    <i data-lucide="heart" size="24" id="icon-fav"></i>
+                </button>
+                <div id="mood-circle" class="mood-circle bg-focus">
+                    <i data-lucide="music" size="50"></i>
+                </div>
+                <p style="color:#888; font-size:12px; margin-bottom:5px;">Playing Now</p>
+                <h2 id="player-title" style="margin: 0; font-size: 26px; color:#333;">Focus Mode</h2>
+                <p id="player-desc" style="color: #666; margin-top: 10px; line-height: 1.5; font-size:14px;">...</p>
+                
+                <a id="player-btn" href="#" target="_blank" class="btn-main bg-focus">
+                    <i data-lucide="play" style="display:inline; vertical-align:middle"></i> ฟังเพลงเลย!
+                </a>
+
+                <button class="btn-back" onclick="goHome()">
+                    <i data-lucide="home"></i> กลับหน้าหลัก
+                </button>
+            </div>
+
+            <!-- Members View -->
+            <div id="members-view" class="members-view" style="justify-content: flex-start;">
+                <h3 style="text-align:center; color:#764ba2;">สมาชิกกลุ่มที่ 8</h3>
+                <div style="background: white; border-radius: 15px; padding: 5px; border:1px solid #eee;">
+                    <div class="member-item"><span>1. นายบุณยกร วงชมภู</span> <span class="member-number">เลขที่ 7</span></div>
+                    <div class="member-item"><span>2. นางสาวชนิสรา บุญนิฉันท์</span> <span class="member-number">เลขที่ 14</span></div>
+                    <div class="member-item"><span>3. นายชมบุย ประจันตะเสน</span> <span class="member-number">เลขที่ 33</span></div>
+                    <div class="member-item"><span>4. นายพัชรพล สมรู้</span> <span class="member-number">เลขที่ 36</span></div>
+                    <div class="member-item"><span>5. นางสาวกัญญาณัฐ โสสีสุข</span> <span class="member-number">เลขที่ 40</span></div>
+                </div>
+                <button class="btn-back" onclick="goHome()">
+                    <i data-lucide="arrow-left"></i> กลับหน้าหลัก
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- 1. User Memory System (สมองของแอป) ---
+        // ใช้ LocalStorage เพื่อจำข้อมูลผู้ใช้ไว้ในเครื่อง
+        const DB_KEY = 'moodvibe_user_v2';
+        
+        let user = {
+            visited: false,
+            lastMood: null,
+            favorites: [],
+            quizResult: null,
+            playCount: {} // นับจำนวนครั้งที่ฟังแต่ละหมวด
+        };
+
+        function loadUser() {
+            const saved = localStorage.getItem(DB_KEY);
+            if (saved) {
+                user = JSON.parse(saved);
+                // ถ้าเคยเข้าแล้ว เปลี่ยนข้อความต้อนรับ
+                document.getElementById('welcome-msg').innerText = "ยินดีต้อนรับกลับมาอีกครั้ง! 😊";
+                document.querySelector('.btn-start').innerText = "ไปฟังเพลงต่อ";
+            }
+        }
+
+        function saveUser() {
+            user.visited = true;
+            localStorage.setItem(DB_KEY, JSON.stringify(user));
+            updateUIComponents(); // เซฟเสร็จ รีเฟรชหน้าจอ
+        }
+
+        // --- Data ---
+        const moods = {
+            focus: { id:'focus', icon:'book-open', title: 'Focus Mode', desc: 'ต้องการสมาธิ! เราจัดเพลง Lo-fi และดนตรีบรรเลงเบาๆ มาช่วยให้คุณจดจ่อกับงาน', color: 'linear-gradient(to bottom right, #4facfe, #00f2fe)', bgClass: 'bg-focus', link: 'https://www.youtube.com/watch?v=jfKfPfyJRdk' },
+            energy: { id:'energy', icon:'zap', title: 'Energy Mode', desc: 'พลังงานมาเต็ม! เพลย์ลิสต์จังหวะมันส์ๆ บีทหนักๆ ให้เลือดสูบฉีด พร้อมลุย', color: 'linear-gradient(to bottom right, #fa709a, #fee140)', bgClass: 'bg-energy', link: 'https://www.youtube.com/watch?v=fLexgOxsZu0' },
+            relax: { id:'relax', icon:'coffee', title: 'Relax Mode', desc: 'พักสมองด้วยเสียงกีตาร์อคูสติกและเสียงธรรมชาติเบาๆ กันเถอะ', color: 'linear-gradient(to bottom right, #43e97b, #38f9d7)', bgClass: 'bg-relax', link: 'https://www.youtube.com/watch?v=1ZYbU82GVz4' },
+            heal: { id:'heal', icon:'cloud-rain', title: 'Heal Mode', desc: 'ปล่อยความรู้สึกออกมา ให้เสียงเพลงเศร้าๆ ซึ้งๆ ช่วยปลอบประโลมใจคุณ', color: 'linear-gradient(to bottom right, #a18cd1, #fbc2eb)', bgClass: 'bg-heal', link: 'https://www.youtube.com/watch?v=XXYlFuWEuKI' },
+            fun: { id:'fun', icon:'party-popper', title: 'Party Mode', desc: 'เวลานี้ต้องสนุกเท่านั้น! รวมเพลงฮิตติดชาร์ตที่ร้องตามได้ เต้นมันส์ๆ', color: 'linear-gradient(to bottom right, #ff9a9e, #fecfef)', bgClass: 'bg-fun', link: 'https://www.youtube.com/watch?v=09R8_2nJtjg' }
+        };
+
+        // --- 2. Smart Recommendation Engine (ระบบแนะนำอัจฉริยะ) ---
+        function getRecommendation() {
+            const hour = new Date().getHours();
+            let recId = 'relax'; // ค่าเริ่มต้น
+            let reason = "แนะนำสำหรับคุณ";
+
+            // กฎข้อที่ 1: Time-based (เวลา)
+            if (hour >= 5 && hour < 10) { recId = 'energy'; reason = "เช้าๆ แบบนี้ ปลุกพลังหน่อยไหม?"; }
+            else if (hour >= 10 && hour < 17) { recId = 'focus'; reason = "ได้เวลาโฟกัสกับงานแล้ว"; }
+            else if (hour >= 17 && hour < 21) { recId = 'fun'; reason = "เลิกเรียนแล้ว สนุกกันหน่อย!"; }
+            else { recId = 'relax'; reason = "ดึกแล้ว พักผ่อนเถอะ"; }
+
+            // กฎข้อที่ 2: Last Quiz Result (ผลสอบล่าสุดสำคัญกว่าเวลา)
+            if (user.quizResult) {
+                recId = user.quizResult;
+                reason = "จากผลทดสอบล่าสุดของคุณ";
+            }
+
+            // กฎข้อที่ 3: User Favorite (ถ้าชอบมาก แนะนำอันนั้นแหละ)
+            // (ในที่นี้เราใช้ Time เป็นหลักก่อน เพื่อความหลากหลาย)
+
+            return { id: recId, reason: reason };
+        }
+
+        function renderSmartCard() {
+            const rec = getRecommendation();
+            const m = moods[rec.id];
+            const container = document.getElementById('smart-section');
+            
+            container.innerHTML = `
+                <div class="smart-card" onclick="openPlayer('${rec.id}')">
+                    <div class="smart-info">
+                        <p>✨ ${rec.reason}</p>
+                        <h3>${m.title}</h3>
+                    </div>
+                    <div class="smart-icon">
+                        <i data-lucide="${m.icon}" size="24"></i>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateUIComponents() {
+            // อัปเดตรายการโปรด
+            const favContainer = document.getElementById('fav-container');
+            const favSection = document.getElementById('fav-section');
+            favContainer.innerHTML = '';
+            
+            if (user.favorites.length > 0) {
+                favSection.style.display = 'block';
+                user.favorites.forEach(mid => {
+                    const m = moods[mid];
+                    if(m) {
+                        const div = document.createElement('div');
+                        div.className = `fav-card ${m.bgClass}`;
+                        div.innerHTML = `<i data-lucide="${m.icon}"></i><span>${m.title.split(' ')[0]}</span>`;
+                        div.onclick = () => openPlayer(mid);
+                        favContainer.appendChild(div);
+                    }
+                });
+            } else {
+                favSection.style.display = 'none';
+            }
+
+            // อัปเดตปุ่ม Last Played
+            const lastBtn = document.getElementById('btn-last-played');
+            if (user.lastMood) {
+                lastBtn.style.display = 'flex';
+                // lastBtn.innerHTML = `<i data-lucide="history" size="14"></i> ${moods[user.lastMood].title.split(' ')[0]}`;
+            }
+
+            lucide.createIcons();
+        }
+
+        // --- Core Functions ---
+
+        function enterApp() {
+            document.getElementById('welcome-view').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('welcome-view').classList.add('hidden');
+                document.querySelector('header').style.display = 'block';
+                document.querySelector('.content').style.display = 'block';
+                
+                // Greeting ตามเวลา
+                const hour = new Date().getHours();
+                const greet = hour < 12 ? "สวัสดีตอนเช้า ☀️" : (hour < 18 ? "สวัสดีตอนบ่าย 🌤️" : "สวัสดีตอนค่ำ 🌙");
+                document.getElementById('greeting-text').innerText = greet;
+
+                renderSmartCard();
+                updateUIComponents();
+            }, 500);
+        }
+
+        let currentMoodId = null;
+
+        function openPlayer(moodId) {
+            currentMoodId = moodId;
+            const data = moods[moodId];
+
+            // Save Memory
+            user.lastMood = moodId;
+            if (!user.playCount[moodId]) user.playCount[moodId] = 0;
+            user.playCount[moodId]++;
+            saveUser();
+
+            // Setup UI
+            const isFav = user.favorites.includes(moodId);
+            const favIcon = document.getElementById('icon-fav');
+            const favBtn = document.getElementById('btn-fav');
+            
+            if (isFav) {
+                favBtn.classList.add('active');
+                favIcon.setAttribute('fill', '#ff4757');
+            } else {
+                favBtn.classList.remove('active');
+                favIcon.setAttribute('fill', 'none');
+            }
+
+            document.getElementById('player-title').innerText = data.title;
+            document.getElementById('player-desc').innerText = data.desc;
+            document.getElementById('mood-circle').style.background = data.color;
+            const btn = document.getElementById('player-btn');
+            btn.style.background = data.color;
+            btn.href = data.link;
+
+            switchView('player-view');
+            lucide.createIcons();
+        }
+
+        function toggleFavorite() {
+            if (!currentMoodId) return;
+            const index = user.favorites.indexOf(currentMoodId);
+            const favIcon = document.getElementById('icon-fav');
+            const favBtn = document.getElementById('btn-fav');
+
+            if (index === -1) {
+                user.favorites.push(currentMoodId);
+                favBtn.classList.add('active');
+                favIcon.setAttribute('fill', '#ff4757');
+            } else {
+                user.favorites.splice(index, 1);
+                favBtn.classList.remove('active');
+                favIcon.setAttribute('fill', 'none');
+            }
+            saveUser();
+        }
+
+        function playLastMood() {
+            if (user.lastMood) openPlayer(user.lastMood);
+        }
+
+        function playRandom() {
+            const keys = Object.keys(moods);
+            const randomKey = keys[Math.floor(Math.random() * keys.length)];
+            openPlayer(randomKey);
+        }
+
+        // --- Quiz System ---
+        const questions = [
+            { text: "1. ตอนนี้ระดับพลังงานของคุณเป็นยังไง?", options: [ { text: "แบตหมด... เหนื่อยมาก", score: { relax: 2, heal: 1 } }, { text: "เรื่อยๆ เฉยๆ", score: { focus: 2, relax: 1 } }, { text: "ไฟแรง! ดีดมาก", score: { energy: 2, fun: 1 } } ] },
+            { text: "2. คุณกำลังทำกิจกรรมอะไรอยู่?", options: [ { text: "ปั่นงาน / อ่านหนังสือ", score: { focus: 3 } }, { text: "ออกกำลังกาย / เดินทาง", score: { energy: 2, fun: 1 } }, { text: "นอนโง่ๆ / พักผ่อน", score: { relax: 3 } }, { text: "นั่งเศร้า / คิดทบทวน", score: { heal: 3 } } ] },
+            { text: "3. อยากได้ยินเสียงดนตรีแบบไหน?", options: [ { text: "เปียโน / ดนตรีบรรเลง", score: { focus: 1, relax: 2 } }, { text: "บีทหนักๆ / จังหวะเร็วๆ", score: { energy: 2, fun: 2 } }, { text: "เสียงร้องซึ้งๆ / กีตาร์โปร่ง", score: { heal: 2, relax: 1 } } ] }
+        ];
+        let currentQ = 0;
+        let scores = {};
+
+        function startQuiz() { currentQ = 0; scores = {}; switchView('quiz-view'); showQuestion(); }
+        function showQuestion() {
+            const q = questions[currentQ];
+            document.getElementById('question-text').innerText = q.text;
+            const progress = ((currentQ + 1) / questions.length) * 100;
+            document.querySelector('.progress-fill').style.width = progress + '%';
+            const cont = document.getElementById('options-container'); cont.innerHTML = '';
+            q.options.forEach(opt => {
+                const btn = document.createElement('div'); btn.className = 'option-btn'; btn.innerText = opt.text;
+                btn.onclick = () => {
+                    for(let k in opt.score) scores[k] = (scores[k]||0) + opt.score[k];
+                    currentQ++;
+                    if(currentQ < questions.length) showQuestion();
+                    else finishQuiz();
+                };
+                cont.appendChild(btn);
+            });
+        }
+        function finishQuiz() {
+            let max = -1, res = 'relax';
+            for(let k in scores) if(scores[k] > max) { max = scores[k]; res = k; }
+            
+            // Save Quiz Result to Memory
+            user.quizResult = res;
+            saveUser();
+            
+            openPlayer(res);
+        }
+
+        function switchView(id) {
+            ['home-view', 'player-view', 'quiz-view', 'members-view'].forEach(v => document.getElementById(v).style.display = 'none');
+            document.getElementById(id).style.display = 'flex';
+        }
+        function goHome() { 
+            switchView('home-view'); 
+            renderSmartCard(); // Refresh Smart Card in case quiz changed logic
+        }
+        function showMembers() { switchView('members-view'); }
+
+        // Init
+        loadUser();
+        lucide.createIcons();
+
+    </script>
+</body>
+</html>
+
